@@ -1,0 +1,38 @@
+services:
+  store:
+    build:
+      context: .
+      dockerfile: src/FileStoringService/Dockerfile
+    volumes:
+      - store-data:/data
+    restart: unless-stopped
+  analysis:
+    build:
+      context: .
+      dockerfile: src/FileAnalysisService/Dockerfile
+    environment:
+      StoreUrl: http://store:8080
+    volumes:
+      - analysis-data:/data
+    depends_on:
+      - store
+    restart: unless-stopped
+  gateway:
+    build:
+      context: .
+      dockerfile: src/ApiGateway/Dockerfile
+    environment:
+      StoreUrl: http://store:8080
+      AnalysisUrl: http://analysis:8080
+    ports:
+      - "8080:8080"
+    volumes:
+      - gateway-data:/data
+    depends_on:
+      - store
+      - analysis
+    restart: unless-stopped
+volumes:
+  store-data:
+  analysis-data:
+  gateway-data:

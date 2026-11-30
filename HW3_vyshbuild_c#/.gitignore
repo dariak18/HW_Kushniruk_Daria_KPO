@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+**/data/
+.vs/
+.idea/
+.DS_Store
+*.user
+*.log

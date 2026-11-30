@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ВышBuild</title><link rel="stylesheet" href="/style.css"></head>
+<body><main><header><span>КПО · ДОМАШНЯЯ РАБОТА</span><h1>ВышBuild<span class="dot">.</span></h1>
+<p>Если зелёное - можно спать.</p></header>
+<section><h2>Отправить работу</h2><p>Загрузите исходный файл, чтобы проверить его структуру.</p><form id="upload">
+<label>Студент<input name="student" maxlength="100" placeholder="Дарья Кушнирук" required></label>
+<label>Задание<input name="assignmentId" maxlength="100" placeholder="HW3" required></label>
+<label>Исходники<small>(.cs или .zip, до 10 МиБ)</small><input name="file" type="file" accept=".cs,.zip" required></label>
+<button>Загрузить и проверить</button></form><p id="message" role="status" aria-live="polite"></p></section>
+<section><h2>Отчёты по заданию</h2><p>Введите название задания, чтобы посмотреть результаты проверки.</p><form id="search"><label>Задание<input name="assignment" placeholder="HW3" required maxlength="100"></label>
+<button>Показать</button></form><p id="searchMessage" role="status"></p><div id="summary"></div><div id="reports"></div></section>
+<footer>Проверяется структура исходников. Зелёный статус не гарантирует компиляцию.</footer>
+</main><script src="/app.js"></script></body></html>

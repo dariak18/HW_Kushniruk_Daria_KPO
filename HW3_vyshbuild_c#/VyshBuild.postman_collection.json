@@ -1,0 +1,140 @@
+{
+  "info": {
+    "name": "VyshBuild — Gateway API",
+    "description": "Start docker compose up. Select a file manually in Submit request or set Postman working directory to the project root. Requests use only Gateway. To demonstrate failures stop analysis/store as described in README.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "assignmentId",
+      "value": "HW3"
+    },
+    {
+      "key": "submissionId",
+      "value": ""
+    },
+    {
+      "key": "artifactId",
+      "value": ""
+    },
+    {
+      "key": "reportId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Gateway health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "Submit C# source or ZIP",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/submissions",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "value": "Дарья Кушнирук",
+              "type": "text"
+            },
+            {
+              "key": "assignmentId",
+              "value": "{{assignmentId}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "samples/Hello.cs"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Created\", () => pm.response.to.have.status(201));",
+              "const data = pm.response.json();",
+              "if (data.submission) { pm.collectionVariables.set(\"submissionId\", data.submission.id); pm.collectionVariables.set(\"artifactId\", data.submission.artifactId); pm.collectionVariables.set(\"reportId\", data.report.id); }",
+              "if (data.submissionId) { pm.collectionVariables.set(\"submissionId\", data.submissionId); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read submission",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/submissions/{{submissionId}}"
+      }
+    },
+    {
+      "name": "Read build report",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/reports/{{reportId}}"
+      }
+    },
+    {
+      "name": "Assignment summary and all reports",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/assignments/{{assignmentId}}/reports"
+      }
+    },
+    {
+      "name": "Download artifact",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/artifacts/{{artifactId}}/content"
+      }
+    },
+    {
+      "name": "Retry analysis (idempotent)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/submissions/{{submissionId}}/retry"
+      }
+    },
+    {
+      "name": "Unknown submission: 404",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/submissions/00000000-0000-0000-0000-000000000000"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Not found\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
