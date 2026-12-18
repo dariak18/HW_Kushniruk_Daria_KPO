@@ -1,0 +1,543 @@
+{
+  "info": {
+    "name": "ВышМаркет — полный сценарий",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "Создать счёт",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{user}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/accounts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "accounts"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.variables.replaceIn('{{$guid}}');",
+              "pm.collectionVariables.set('user', 'student-' + id);",
+              "pm.collectionVariables.set('missingUser', 'guest-' + id);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Повторное создание счёта",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{user}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/accounts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "accounts"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Пополнить на 100 ₽",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{user}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/accounts/top-ups",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "accounts",
+            "top-ups"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\": 100}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Баланс 100 ₽', () => pm.expect(pm.response.json().balance).to.equal(100));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Оформить заказ на 39,90 ₽",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{user}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/orders",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "orders"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"description\": \"Кружка ВышМаркет\", \"amount\": 39.9}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const order = pm.response.json();",
+              "pm.test('Создан заказ NEW', () => pm.expect(order.status).to.equal('NEW'));",
+              "pm.collectionVariables.set('paid', order.id);",
+              "pm.collectionVariables.set('deadline', String(Date.now() + 20000));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Дождаться успешной оплаты",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{user}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/orders/{{paid}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "orders",
+            "{{paid}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const order = pm.response.json();",
+              "if (order.status === 'NEW' && Date.now() < Number(pm.collectionVariables.get('deadline'))) {",
+              "  setTimeout(() => {}, 250);",
+              "  pm.execution.setNextRequest(pm.info.requestId);",
+              "} else {",
+              "  pm.test('Статус FINISHED', () => pm.expect(order.status).to.equal('FINISHED'));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Проверить остаток",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{user}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/accounts/balance",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "accounts",
+            "balance"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Осталось 60,10 ₽', () => pm.expect(pm.response.json().balance).to.equal(60.10));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Заказ дороже остатка",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{user}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/orders",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "orders"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"description\": \"Худи\", \"amount\": 200}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const order = pm.response.json();",
+              "pm.test('Создан заказ NEW', () => pm.expect(order.status).to.equal('NEW'));",
+              "pm.collectionVariables.set('failed', order.id);",
+              "pm.collectionVariables.set('deadline', String(Date.now() + 20000));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Дождаться отказа по балансу",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{user}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/orders/{{failed}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "orders",
+            "{{failed}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const order = pm.response.json();",
+              "if (order.status === 'NEW' && Date.now() < Number(pm.collectionVariables.get('deadline'))) {",
+              "  setTimeout(() => {}, 250);",
+              "  pm.execution.setNextRequest(pm.info.requestId);",
+              "} else {",
+              "  pm.test('Статус CANCELLED', () => pm.expect(order.status).to.equal('CANCELLED'));",
+              "  pm.test('Причина отказа', () => pm.expect(order.reason).to.equal('INSUFFICIENT_FUNDS'));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Заказ без счёта",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{missingUser}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/orders",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "orders"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\": 1, \"description\": \"Открытка\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const order = pm.response.json();",
+              "pm.test('Создан заказ NEW', () => pm.expect(order.status).to.equal('NEW'));",
+              "pm.collectionVariables.set('guestOrder', order.id);",
+              "pm.collectionVariables.set('deadline', String(Date.now() + 20000));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Дождаться отказа без счёта",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{missingUser}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/orders/{{guestOrder}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "orders",
+            "{{guestOrder}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const order = pm.response.json();",
+              "if (order.status === 'NEW' && Date.now() < Number(pm.collectionVariables.get('deadline'))) {",
+              "  setTimeout(() => {}, 250);",
+              "  pm.execution.setNextRequest(pm.info.requestId);",
+              "} else {",
+              "  pm.test('Статус CANCELLED', () => pm.expect(order.status).to.equal('CANCELLED'));",
+              "  pm.test('Причина отказа', () => pm.expect(order.reason).to.equal('ACCOUNT_NOT_FOUND'));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Посмотреть свои заказы",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{user}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/orders",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "orders"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('В списке только два заказа владельца', () => {",
+              "  const orders = pm.response.json();",
+              "  pm.expect(orders).to.have.lengthOf(2);",
+              "  orders.forEach(o => pm.expect(o.userId).to.equal(pm.collectionVariables.get('user')));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Чужой заказ скрыт",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{missingUser}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/orders/{{paid}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "orders",
+            "{{paid}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Проверить баланс после отказов",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{user}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/accounts/balance",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "accounts",
+            "balance"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Баланс остался 60,10 ₽', () => pm.expect(pm.response.json().balance).to.equal(60.10));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
